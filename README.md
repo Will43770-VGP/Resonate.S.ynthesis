@@ -47,6 +47,11 @@ MAD is documented in Nature (2024) and multiple 2025 papers on synthetic-data lo
 
 ---
 
+**The film**  
+[`media/resonate-synthesis-film.mp4`](media/resonate-synthesis-film.mp4) brings all of this work together in one 78-second animated piece: the four artworks in [`assets/art/`](assets/art/), linked eye to eye, with a live governor simulation driving the motion, the κ / C / H read-outs and the soundtrack. How it's built and how to rebuild it: [`video/README.md`](video/README.md).
+
+---
+
 **Call to action**  
 Run the steelman test, try the single AiGent, or spin a small horde. Post your results, issues, or improvements. Let’s keep the basin widening.
 
