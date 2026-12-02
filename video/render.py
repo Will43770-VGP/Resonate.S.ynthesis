@@ -385,11 +385,13 @@ def shockwave(img, t, tc, cx, cy, color, strength=1.0):
     R = 40 + 1500 * dt ** 0.8
     wd = 6 + 40 * dt
     amp = (1 - dt / 0.9) ** 2 * 0.9 * strength
-    d = np.sqrt((G["uu2"] * 2 - cx) ** 2 + (G["vv2"] * 2 - cy) ** 2)
-    ring = (np.exp(-((d - R) / wd) ** 2) * amp).astype(np.float32)
-    img += cv2.resize(ring, (W, H))[..., None] * color
-    if dt < 0.14:
-        img += (0.14 - dt) / 0.14 * 0.30 * strength
+    d = np.sqrt((G["uu2"] - cx) ** 2 + (G["vv2"] - cy) ** 2)  # half-res grid in full-res coords
+    ring = np.exp(-((d - R) / wd) ** 2) * amp
+    if dt < 0.2:
+        # a radial flash of light from the pupil, not a flat grey wash
+        k = (0.2 - dt) / 0.2
+        ring = ring + np.exp(-(d / (260 + 900 * dt)) ** 2) * 0.55 * k * k * strength
+    img += cv2.resize(ring.astype(np.float32), (W, H))[..., None] * (color * 0.75 + 0.25)
 
 
 def glitch(img, amt, f):
