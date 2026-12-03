@@ -251,12 +251,16 @@ def transitions():
     return out
 
 
-def main(sim_path, out_path):
-    sim = dict(np.load(sim_path))
+# label "decode" blips: (time, length, pitch) — one per on-screen label (κ, C, H)
+BLIPS_9x16 = [(26.0, 0.9, 1318.5), (34.9, 0.9, 1046.5), (40.3, 0.9, 1567.98)]
+
+
+def mix_music(sim, blips=BLIPS_9x16):
+    """The full music bed (stereo float, peak 0.89, faded in/out)."""
     dry_d = drone(sim)
     dry_p = plucks(sim)
     dry_s = sparkle(sim)
-    dry_b = decode_blips([(26.0, 0.9, 1318.5), (34.9, 0.9, 1046.5), (40.3, 0.9, 1567.98)])
+    dry_b = decode_blips(blips)
     dry_t = transitions()
     wet = reverb(dry_p * 1.0 + dry_s * 1.2 + dry_b * 0.8 + dry_d * 0.35 + dry_t * 0.15)
     mix = dry_d + dry_p + dry_s + dry_b + dry_t + wet * 0.42
@@ -266,12 +270,21 @@ def main(sim_path, out_path):
     mix *= 0.89 / peak
     fade = sstep(0.0, 0.3, T) * (1 - sstep(DUR - 1.3, DUR - 0.05, T))
     mix *= fade[:, None]
+    return mix
+
+
+def write_wav(path, mix):
     pcm = (np.clip(mix, -1, 1) * 32767).astype(np.int16)
-    with wave.open(out_path, "wb") as w:
+    with wave.open(path, "wb") as w:
         w.setnchannels(2)
         w.setsampwidth(2)
         w.setframerate(SR)
         w.writeframes(pcm.tobytes())
+
+
+def main(sim_path, out_path):
+    mix = mix_music(dict(np.load(sim_path)))
+    write_wav(out_path, mix)
     rms = np.sqrt((mix ** 2).mean())
     print(f"wrote {out_path}  peak-norm 0.89  rms {20 * np.log10(rms):.1f} dBFS")
 

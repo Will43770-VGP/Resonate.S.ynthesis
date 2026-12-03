@@ -48,7 +48,7 @@ MAD is documented in Nature (2024) and multiple 2025 papers on synthetic-data lo
 ---
 
 **The film**  
-[`media/resonate-synthesis-film.mp4`](media/resonate-synthesis-film.mp4) brings all of this work together in one 78-second animated piece: the four artworks in [`assets/art/`](assets/art/), linked eye to eye, with a live governor simulation driving the motion, the κ / C / H read-outs and the soundtrack. How it's built and how to rebuild it: [`video/README.md`](video/README.md).
+[`media/resonate-synthesis-film.mp4`](media/resonate-synthesis-film.mp4) brings all of this work together in one 78-second animated piece: the four artworks in [`assets/art/`](assets/art/), linked eye to eye, with a live governor simulation driving the motion, the κ / C / H read-outs and the soundtrack. A narrated 16:9 cut for YouTube is in [`media/resonate-synthesis-film-16x9.mp4`](media/resonate-synthesis-film-16x9.mp4), with subtitles. How both are built and how to rebuild them: [`video/README.md`](video/README.md).
 
 ---
 

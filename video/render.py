@@ -8,6 +8,7 @@ HUD read-outs and the soundtrack).
 
     python3 render.py --stills 4,12,25          # write preview PNGs
     python3 render.py --out film_video.mp4      # render the full picture track
+    python3 render.py --aspect 16x9 --out ...   # 1920x1080 landscape cut (YouTube)
 """
 import argparse
 import functools
@@ -29,7 +30,6 @@ import sim as SIM  # noqa: E402
 
 cv2.setNumThreads(1)
 
-W, H = 1080, 1920
 FPS = SIM.FPS
 DUR = SIM.DURATION
 NF = int(round(DUR * FPS))
@@ -70,15 +70,56 @@ MED = {
     "observer": (397.0, 541.0, 200.0),
     "ring": (395.0, 514.0, 235.0),
 }
-S_BASE = 1.40  # default framing: output px per source px
+ART_W, ART_H = 784.0, 1168.0
+AMB_PAD, AMB_SC = 900, 0.25  # ambient fill (landscape): mirror padding in source px, working scale
 
 # scene times
 T_S1, T_S2, T_S3, T_S4, T_S5 = SIM.T_S1, SIM.T_S2, SIM.T_S3, SIM.T_S4, SIM.T_S5
 T_EXIT = 60.6  # S4 collapses into a medallion
-FIN_C = (540.0, 880.0)
-FIN_R, MED_R = 330.0, 185.0
 FIN_ANG = {"split": -0.75 * math.pi, "coupled": -0.25 * math.pi,
            "ring": 0.25 * math.pi, "observer": 0.75 * math.pi}
+
+# ----------------------------------------------------------------------------- layouts
+# Text slots: name -> (x, y, size[, t0, t1]). Optional t0/t1 override the scene's default timing
+# (the landscape cut is narrated, so some captions follow the voice instead).
+SLOTS_9x16 = {
+    "title": (540, 900, 70), "subtitle": (540, 992, 34),
+    "s1a": (540, 1480, 74), "s1b": (540, 1480, 50), "s1c": (540, 1480, 74),
+    "s2a": (540, 1470, 48), "s2lab": (540, 1395, 66), "s2b": (540, 1535, 46),
+    "s3lab": (540, 175, 66), "s3a": (540, 300, 46), "s3labH": (540, 175, 58), "s3b": (540, 300, 46),
+    "s4a": (540, 1460, 66),
+    "s5a": (540, 205, 66), "s5b": (540, 205, 50),
+    "s5t": (540, 1555, 64), "s5c": (540, 1645, 42), "s5d": (540, 1728, 26),
+}
+TX = 440  # landscape: centre of the text column (the art stage sits to its right)
+SLOTS_16x9 = {
+    "title": (960, 498, 70, 1.2, 6.3), "subtitle": (960, 590, 34, 2.6, 6.3),
+    "s1a": (TX, 470, 62, 6.9, 10.4), "s1b": (TX, 470, 42, 10.6, 17.9), "s1c": (TX, 470, 62, 18.3, 19.95),
+    "s2a": (TX, 470, 40, 21.2, 28.6), "s2lab": (TX, 395, 58, 29.0, 32.95), "s2b": (TX, 510, 40, 29.4, 32.95),
+    "s3lab": (TX, 395, 58, 34.9, 40.4), "s3a": (TX, 510, 40, 35.3, 40.4),
+    "s3labH": (TX, 395, 48, 40.9, 47.3), "s3b": (TX, 510, 40, 41.3, 47.3),
+    "s4a": (TX, 470, 56, 49.3, 54.2),
+    "s5a": (TX, 420, 60), "s5b": (TX, 420, 44),
+    "s5t": (TX, 650, 50), "s5c": (TX, 730, 36), "s5d": (TX, 795, 22),
+    "s5e": (TX, 835, 20),  # narration credit (ElevenLabs free-plan attribution)
+}
+LAYOUTS = {
+    "9x16": dict(W=1080, H=1920, S_BASE=1.40, OU=540.0, OV=960.0, INTRO=(540.0, 960.0, 300.0, 830.0),
+                 FIN_C=(540.0, 880.0), FIN_R=330.0, MED_R=185.0, SLOTS=SLOTS_9x16,
+                 HUD=(540.0, 34, 1.0), EQ=(540.0, 1345.0, 1.0), LAND=False),
+    "16x9": dict(W=1920, H=1080, S_BASE=1.0, OU=1250.0, OV=540.0, INTRO=(960.0, 540.0, 260.0, 470.0),
+                 FIN_C=(1250.0, 540.0), FIN_R=300.0, MED_R=165.0, SLOTS=SLOTS_16x9,
+                 HUD=(float(TX), 34, 0.76), EQ=(float(TX), 470.0, 0.86), LAND=True),
+}
+
+
+def configure(aspect):
+    """Set the module-level layout globals (W, H, framing, slots...). Workers inherit them on fork."""
+    globals().update(LAYOUTS[aspect])
+    globals()["ASPECT"] = aspect
+
+
+configure("9x16")
 
 Cam = namedtuple("Cam", "cx cy s ou ov")
 G = {}  # per-process globals
@@ -129,12 +170,28 @@ def init(sim_path):
     v = np.arange(H, dtype=np.float32)
     G["scrim_bot"] = np.array([sstep(1160, 1920, y) for y in v], np.float32)
     G["scrim_top"] = np.array([1.0 - sstep(0, 560, y) for y in v], np.float32)
+    if LAND:  # landscape: one darkening band behind the text column on the left
+        hh = np.arange(W, dtype=np.float32)
+        G["scrim_side"] = np.array([1.0 - sstep(560, 1000, x) for x in hh], np.float32)
+        # ambient fill beyond the portrait art: the same work, mirrored outward, blurred and dimmed
+        amb = {}
+        for k, fn in ART_FILES.items():
+            im = cv2.imread(os.path.join(ART_DIR, fn)).astype(np.float32) / 255.0
+            im = cv2.copyMakeBorder(im, AMB_PAD, AMB_PAD, AMB_PAD, AMB_PAD, cv2.BORDER_REFLECT)
+            im = cv2.resize(im, None, fx=AMB_SC, fy=AMB_SC, interpolation=cv2.INTER_AREA)
+            im = cv2.GaussianBlur(im, (0, 0), 9)
+            gray = im.mean(axis=2, keepdims=True)
+            amb[k] = ((gray + (im - gray) * 0.85) * 0.58).astype(np.float32)
+        G["amb"] = amb
     # finale backdrop: all four works, merged and dissolved into a nebula
     acc = np.zeros((H, W, 3), np.float32)
     for k in ART_FILES:
         im = cv2.resize(src[k][..., :3], (W, int(1168 * W / 784)), interpolation=cv2.INTER_AREA)
         y0 = (H - im.shape[0]) // 2
-        acc[y0:y0 + im.shape[0]] += im
+        if y0 >= 0:
+            acc[y0:y0 + im.shape[0]] += im
+        else:  # taller than the frame: keep the middle band
+            acc += im[-y0:-y0 + H]
     G["backdrop"] = cv2.GaussianBlur(acc / 4.0, (0, 0), 28) * 0.55
     # oscillator radial jitter + dust
     G["rj"] = rng.uniform(-1, 1, SIM.N_OSC).astype(np.float32)
@@ -220,6 +277,7 @@ def cam_track(t, ts, te, base, emerge=None, dive=None):
     """base: (cx, cy, s). emerge: (px, py, s_big, dur). dive: (px, py, s_end, t_start)."""
     cx, cy, s = base
     zb, opening = 0.0, 0.0
+    ou, ov = OU, OV  # where the art stage sits on screen; pupils travel to/from the frame centre
     if emerge is not None and t < ts + emerge[3]:
         px, py, sb, dur = emerge
         u = (t - ts) / dur
@@ -228,6 +286,7 @@ def cam_track(t, ts, te, base, emerge=None, dive=None):
         g = sstep(0.0, 1.0, u)
         ox, oy = (px - cx) * s * g, (py - cy) * s * g
         cx, cy, s = px - ox / sn, py - oy / sn, sn
+        ou, ov = lerp(W / 2, OU, g), lerp(H / 2, OV, g)
         zb = (1 - u) ** 1.5
         opening = 0.6 * (1 - e)
     if dive is not None and t >= dive[3]:
@@ -238,9 +297,10 @@ def cam_track(t, ts, te, base, emerge=None, dive=None):
         g = sstep(0.0, 0.75, u)
         ox, oy = (px - cx) * s * (1 - g), (py - cy) * s * (1 - g)
         cx, cy, s = px - ox / sn, py - oy / sn, sn
+        ou, ov = lerp(ou, W / 2, g), lerp(ov, H / 2, g)
         zb = max(zb, u ** 1.5)
         opening = max(opening, 0.7 * e)
-    return Cam(cx, cy, s, W / 2, H / 2), zb, opening
+    return Cam(cx, cy, s, ou, ov), zb, opening
 
 
 def render_art(key, cam, t, warps, pulse=None, zoom_blur=0.0, zoom_c=None, shape=None, grid=None):
@@ -269,6 +329,18 @@ def render_art(key, cam, t, warps, pulse=None, zoom_blur=0.0, zoom_c=None, shape
         s4 = acc / 4.0
     img = s4[..., :3].copy()
     lines = s4[..., 3]
+    if LAND and grid is None:
+        # beyond the portrait art: feather its edge into the ambient fill instead of black
+        F = 64.0
+        a = np.clip(np.minimum(x, ART_W - x) / F, 0, 1) * np.clip(np.minimum(y, ART_H - y) / F, 0, 1)
+        if a.min() < 0.999:
+            a = a * a * (3 - 2 * a)
+            xs, ys = x[::2, ::2], y[::2, ::2]
+            am = cv2.remap(G["amb"][key], (xs + AMB_PAD) * AMB_SC, (ys + AMB_PAD) * AMB_SC,
+                           cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+            am = cv2.resize(am, (x.shape[1], x.shape[0]), interpolation=cv2.INTER_LINEAR)
+            img = img * a[..., None] + am * (1 - a)[..., None]
+            lines = lines * a
     if pulse is not None:
         ox, oy, wl, speed, gain, sharp = pulse
         if gain > 0.01:
@@ -416,6 +488,11 @@ def glitch(img, amt, f):
 
 
 def scrim(img, top=0.0, bot=0.0):
+    if LAND:  # all text lives in the left column
+        k = max(top, bot)
+        if k > 0:
+            img *= (1.0 - 0.72 * k * G["scrim_side"])[None, :, None]
+        return
     if bot > 0:
         m = 1.0 - 0.75 * bot * G["scrim_bot"]
         img *= m[:, None, None]
@@ -527,12 +604,25 @@ def put_mask(img, m, color, cx, cy, alpha=1.0, blur=0.0, glow=0.0, shadow=0.55):
     reg += mm[..., None] * color
 
 
-def caption(img, t, text, t0, t1, y, key="body", size=48, color=WHITE, glow=0.25, tracking=0.0, x=W / 2):
+def caption(img, t, text, t0, t1, y, key="body", size=48, color=WHITE, glow=0.25, tracking=0.0, x=None):
     a = env(t, t0, t1, 0.8, 0.6)
     if a <= 0:
         return
-    put_mask(img, text_mask(text, key, size, tracking), color, x, y + (1 - a) * 18,
+    put_mask(img, text_mask(text, key, size, tracking), color, W / 2 if x is None else x, y + (1 - a) * 18,
              alpha=a, blur=(1 - a) * 7, glow=glow * a)
+
+
+def slot(name, t0, t1):
+    """Layout slot -> (x, y, size, t0, t1); a slot may override the default timing."""
+    sl = SLOTS[name]
+    if len(sl) == 5:
+        t0, t1 = sl[3], sl[4]
+    return sl[0], sl[1], sl[2], t0, t1
+
+
+def cap(img, t, name, text, t0, t1, key="body", color=WHITE, glow=0.25, tracking=0.0):
+    x, y, size, t0, t1 = slot(name, t0, t1)
+    caption(img, t, text, t0, t1, y, key, size, color, glow, tracking, x)
 
 
 GLYPHS = "01#<>/*+=-_~κλ"
@@ -545,13 +635,14 @@ def scramble(text, p, f):
                    for i, c in enumerate(text))
 
 
-def label(img, t, f, text, t0, t1, y, size=64, color=CYAN, decode=0.9):
+def label(img, t, f, name, text, t0, t1, color=CYAN, decode=0.9):
+    x, y, size, t0, t1 = slot(name, t0, t1)
     a = env(t, t0, t1, 0.25, 0.5)
     if a <= 0:
         return
     p = sstep(t0, t0 + decode, t)
     s = text if p >= 1 else scramble(text, p, f)
-    put_mask(img, text_mask(s, "mono", size, 5.0), color, W / 2, y, alpha=a, glow=0.7 * a)
+    put_mask(img, text_mask(s, "mono", size, 5.0), color, x, y, alpha=a, glow=0.7 * a)
 
 
 # ----------------------------------------------------------------------------- HUD
@@ -596,12 +687,18 @@ def hud(img, f, alpha):
         d.text((sx1, sy1 + 26), "+ ENTROPY INJECTED", font=fs, fill=(255, 196, 70, 255), anchor="rs")
     d.text((12, HH - 6), "live sim · kuramoto analogue of κ / C / H", font=fs, fill=(150, 140, 190, 170), anchor="ls")
     arr = np.asarray(im, np.float32) / 255.0
-    a = arr[..., 3] * alpha
-    col = arr[..., 2::-1]
-    hx, hy = (W - HW) // 2, H - HH - 34
-    reg = img[hy:hy + HH, hx:hx + HW]
-    reg *= (1.0 - a * 0.85)[..., None]
-    reg += col * a[..., None]
+    a0 = arr[..., 3]
+    pm = arr[..., 2::-1] * a0[..., None]  # premultiplied, so resampling keeps glyph edges clean
+    hcx, hbot, hs = HUD
+    if hs != 1.0:
+        sz = (int(round(HW * hs)), int(round(HH * hs)))
+        a0 = cv2.resize(a0, sz, interpolation=cv2.INTER_AREA)
+        pm = cv2.resize(pm, sz, interpolation=cv2.INTER_AREA)
+    hh, hw = a0.shape
+    hx, hy = int(round(hcx - hw / 2)), H - hh - hbot
+    reg = img[hy:hy + hh, hx:hx + hw]
+    reg *= (1.0 - a0 * alpha * 0.85)[..., None]
+    reg += pm * alpha
 
 
 # ----------------------------------------------------------------------------- scenes
@@ -644,23 +741,25 @@ def scene_s1(t, f):
         img = bloom(img, 0.75 * art_a)
     # the spine of the intro
     spine_a = 1.0 - sstep(6.0, 7.6, t)
-    L = 830 * sstep(0.7, 3.6, t)
+    icx, icy, iR, iL = INTRO
+    ix, iy = int(icx), int(icy)
+    L = iL * sstep(0.7, 3.6, t)
     if spine_a > 0 and L > 2:
-        v0, v1 = int(max(0, 960 - L)), int(min(H, 960 + L))
+        v0, v1 = int(max(0, iy - L)), int(min(H, iy + L))
         xs = np.arange(-120, 120, dtype=np.float32)
         prof = np.exp(-(xs / 1.7) ** 2) + 0.28 * np.exp(-(xs / 11) ** 2) + 0.09 * np.exp(-(xs / 48) ** 2)
         vyv = np.arange(v0, v1, dtype=np.float32)
-        dist = np.abs(vyv - 960)
+        dist = np.abs(vyv - iy)
         fall = np.clip((1 - dist / max(L, 1)) * 5, 0, 1)
         pul = 0.55 + 0.9 * (0.5 + 0.5 * np.cos((dist - 320 * t) / 42)) ** 8
         it = ((fall * pul)[:, None] * prof[None, :] * spine_a).astype(np.float32)
-        strip = img[v0:v1, 540 - 120:540 + 120]
+        strip = img[v0:v1, ix - 120:ix + 120]
         strip += it[..., None] * VIOLET * 0.9 + (it ** 2)[..., None] * CYAN * 0.7
     # oscillators: scattered dust -> rigid clump (collapse) -> the governor frees them
     usx, usy = to_screen(cam, vx, vy)
     b = sstep(5.6, 7.8, t)
-    pcx, pcy = lerp(540, usx, b), lerp(960, usy, b)
-    R = lerp(300, 150 * cam.s, b)
+    pcx, pcy = lerp(icx, usx, b), lerp(icy, usy, b)
+    R = lerp(iR, 150 * cam.s, b)
     pin = sstep(0.4, 2.0, t) * 0.75
     P, C, I = osc_points(f, pcx, pcy, R, inten=pin)
     orbit_ring(img, pcx, pcy, R, pin)
@@ -669,15 +768,15 @@ def scene_s1(t, f):
     shockwave(img, t, T_GOV_ON_VIS, usx, usy, CYAN, 0.8)
     scrim(img, bot=sstep(7.5, 8.5, t) * (1 - sstep(18.8, 19.6, t)))
     # text
-    tm = text_mask("RESONATE.S.YNTHESIS", "disp", 70, 5.0)
-    a = env(t, 2.3, 6.3, 1.4, 0.9)
-    put_mask(img, tm, WHITE, W / 2, 900, alpha=a, blur=(1 - a) * 9, glow=0.5 * a)
-    caption(img, t, "a scalar manifold for adaptive compressors", 3.3, 6.3, 992, "body", 34,
-            LAVENDER, 0.2, 1.5)
-    caption(img, t, "Most systems quietly\neat themselves.", 8.0, 12.1, 1480, "disp", 74)
-    caption(img, t, "AI loops on its own output.\nFeeds echo. Habits recycle.\nUntil everything feels flat.",
-            12.4, 16.9, 1480, "body", 50)
-    caption(img, t, "Resonance Synthesis\nis the fix.", 17.6, 19.4, 1480, "disp", 74, CYAN * 0.4 + WHITE * 0.6, 0.5)
+    tx_, ty_, tsz, ta, tb = slot("title", 2.3, 6.3)
+    tm = text_mask("RESONATE.S.YNTHESIS", "disp", tsz, 5.0)
+    a = env(t, ta, tb, 1.4, 0.9)
+    put_mask(img, tm, WHITE, tx_, ty_, alpha=a, blur=(1 - a) * 9, glow=0.5 * a)
+    cap(img, t, "subtitle", "a scalar manifold for adaptive compressors", 3.3, 6.3, "body", LAVENDER, 0.2, 1.5)
+    cap(img, t, "s1a", "Most systems quietly\neat themselves.", 8.0, 12.1, "disp")
+    cap(img, t, "s1b", "AI loops on its own output.\nFeeds echo. Habits recycle.\nUntil everything feels flat.",
+        12.4, 16.9, "body")
+    cap(img, t, "s1c", "Resonance Synthesis\nis the fix.", 17.6, 19.4, "disp", CYAN * 0.4 + WHITE * 0.6, 0.5)
     hud(img, f, env(t, 8.6, 18.6, 0.8, 0.6))
     return img
 
@@ -728,10 +827,10 @@ def scene_s2(t, f):
     img = glitch(img, inj * 0.8, f)
     shockwave(img, t, T_S2 + 0.03, W / 2, H / 2, CYAN, 1.0)
     scrim(img, bot=env(t, 21.0, 31.3, 0.8, 0.6))
-    caption(img, t, "Treat any system —\nbrain, AI, team, market, cloud —\nas a tuned engine with three knobs.",
-            21.6, 25.8, 1470, "body", 48)
-    label(img, t, f, "κ · COUPLING", 26.0, 31.0, 1395, 66, CYAN)
-    caption(img, t, "how tightly parts connect —\nnot too loose, not too tight", 26.5, 31.0, 1535, "body", 46)
+    cap(img, t, "s2a", "Treat any system —\nbrain, AI, team, market, cloud —\nas a tuned engine with three knobs.",
+        21.6, 25.8, "body")
+    label(img, t, f, "s2lab", "κ · COUPLING", 26.0, 31.0, CYAN)
+    cap(img, t, "s2b", "how tightly parts connect —\nnot too loose, not too tight", 26.5, 31.0, "body")
     hud(img, f, env(t, 22.0, 31.2, 0.8, 0.6))
     return img
 
@@ -770,12 +869,12 @@ def scene_s3(t, f):
     splat_osc(img, P, C, I)
     img = glitch(img, inj, f)
     shockwave(img, t, T_S3 + 0.03, W / 2, H / 2, MAGENTA, 1.0)
-    scrim(img, top=env(t, 34.4, 46.4, 0.8, 0.6), bot=env(t, 34.6, 46.3, 0.8, 0.6) * 0.5)
-    label(img, t, f, "C · COHERENCE", 34.9, 39.6, 175, 66, MAGENTA)
-    caption(img, t, "how cleanly the signal focuses —\nsharp, but not rigid", 35.3, 39.6, 300, "body", 46)
-    label(img, t, f, "H · ENTROPY INJECTION", 40.3, 46.2, 175, 58, GOLD)
-    caption(img, t, "controlled bursts of fresh signal —\nthe spark that keeps novelty alive",
-            40.7, 46.2, 300, "body", 46)
+    scrim(img, top=env(t, 34.4, 47.6 if LAND else 46.4, 0.8, 0.6), bot=env(t, 34.6, 46.3, 0.8, 0.6) * 0.5)
+    label(img, t, f, "s3lab", "C · COHERENCE", 34.9, 39.6, MAGENTA)
+    cap(img, t, "s3a", "how cleanly the signal focuses —\nsharp, but not rigid", 35.3, 39.6, "body")
+    label(img, t, f, "s3labH", "H · ENTROPY INJECTION", 40.3, 46.2, GOLD)
+    cap(img, t, "s3b", "controlled bursts of fresh signal —\nthe spark that keeps novelty alive",
+        40.7, 46.2, "body")
     hud(img, f, env(t, 35.0, 46.3, 0.8, 0.6))
     return img
 
@@ -802,24 +901,28 @@ EQ_LINES = [
 ]
 
 
-def equation_card(img, t, t0, t1, cy):
+def equation_card(img, t, t0, t1):
     a = env(t, t0, t1, 0.6, 0.6)
     if a <= 0:
         return
-    cw, ch = 900, 560
+    cx, cy, sc = EQ
+    cw, ch = int(round(900 * sc)), int(round(560 * sc))
     fill, edge = card_mask(cw, ch)
     h, w = fill.shape
-    x0, y0 = (W - w) // 2, int(cy - h / 2)
+    x0, y0 = int(round(cx - w / 2)), int(cy - h / 2)
     reg = img[y0:y0 + h, x0:x0 + w]
     reg *= (1 - 0.78 * fill * a)[..., None]
     reg += (edge * 0.55 * a)[..., None] * CYAN
-    top = y0 + 20
-    caption(img, t, "THE GOVERNOR LOSS", t0 + 0.1, t1, top + 62, "monolight", 28, DIM, 0.0, 4.0)
-    ys = [top + 160, top + 255, top + 350, top + 445]
+    top = y0 + 20 * sc
+    caption(img, t, "THE GOVERNOR LOSS", t0 + 0.1, t1, top + 62 * sc, "monolight", int(round(28 * sc)), DIM, 0.0,
+            4.0, cx)
+    ys = [top + 160 * sc, top + 255 * sc, top + 350 * sc, top + 445 * sc]
     for i, (runs, yy) in enumerate(zip(EQ_LINES, ys)):
         ai = env(t, t0 + 0.3 + 0.35 * i, t1, 0.6, 0.6)
-        put_mask(img, rich_mask(runs), WHITE, W / 2, yy, alpha=ai, blur=(1 - ai) * 6, glow=0.35 * ai)
-    caption(img, t, "usefully weird · predictive · alive", t0 + 2.4, t1, y0 + h - 58, "monolight", 32, GOLD, 0.4, 1.0)
+        runs = tuple((tx, k, int(round(sz * sc)), kd) for (tx, k, sz, kd) in runs)
+        put_mask(img, rich_mask(runs), WHITE, cx, yy, alpha=ai, blur=(1 - ai) * 6, glow=0.35 * ai)
+    caption(img, t, "usefully weird · predictive · alive", t0 + 2.4, t1, y0 + h - 58 * sc, "monolight",
+            int(round(32 * sc)), GOLD, 0.4, 1.0, cx)
 
 
 def s4_cam(t):
@@ -832,7 +935,7 @@ def s4_cam(t):
         k = sstep(T_EXIT, T_S5, t)
         mx, my = med_pos("observer", t)
         sm = MED_R / MED["observer"][2]
-        ou, ov = lerp(W / 2, mx, k), lerp(H / 2, my, k)
+        ou, ov = lerp(cam.ou, mx, k), lerp(cam.ov, my, k)
         cx = lerp(cam.cx, MED["observer"][0], k)
         cy = lerp(cam.cy, MED["observer"][1], k)
         s = math.exp(lerp(math.log(cam.s), math.log(sm), k))
@@ -866,8 +969,8 @@ def scene_s4(t, f, as_layer=False):
     if not as_layer:
         shockwave(img, t, T_S4 + 0.03, W / 2, H / 2, GOLD, 1.0)
         scrim(img, bot=env(t, 49.3, 60.5, 0.8, 0.6))
-        caption(img, t, "A tiny governor nudges\nevery system back\nto the sweet spot.", 49.9, 54.0, 1460, "disp", 66)
-        equation_card(img, t, 54.4, 60.4, 1345)
+        cap(img, t, "s4a", "A tiny governor nudges\nevery system back\nto the sweet spot.", 49.9, 54.0, "disp")
+        equation_card(img, t, 54.4, 60.4)
         hud(img, f, env(t, 50.0, 60.4, 0.8, 0.6))
     return img, cam
 
@@ -921,7 +1024,7 @@ def scene_s5(t, f):
     r, psi, K, inj = s["r"][f], s["psi"][f], s["K"][f], s["inject"][f]
     k_in = sstep(T_EXIT, T_S5 + 0.8, t)
     # backdrop nebula of all four works, slowly turning
-    M = cv2.getRotationMatrix2D((W / 2, FIN_C[1]), 0.9 * (t - T_S5), 1.32 + 0.03 * math.sin(0.3 * t))
+    M = cv2.getRotationMatrix2D((FIN_C[0], FIN_C[1]), 0.9 * (t - T_S5), 1.32 + 0.03 * math.sin(0.3 * t))
     img = cv2.warpAffine(G["backdrop"], M, (W, H), borderMode=cv2.BORDER_REFLECT) * (0.35 + 0.65 * k_in)
     # dust
     tw = 0.5 + 0.5 * np.sin(G["dust_ph"] + 1.7 * t)
@@ -983,21 +1086,24 @@ def scene_s5(t, f):
         lay, cam = scene_s4(t, f, as_layer=True)
         k = sstep(T_EXIT, T_S5, t)
         mx, my = med_pos("observer", t)
-        Rc = lerp(1250, MED_R, k ** 0.7)
+        R0 = math.hypot(max(mx, W - mx), max(my, H - my)) + 60 if LAND else 1250.0
+        Rc = lerp(R0, MED_R, k ** 0.7)
         d = np.sqrt((G["uu"] - mx) ** 2 + (G["vv"] - my) ** 2)
         m = np.clip(Rc - d + 0.5, 0, 1)
         img = img * (1 - m)[..., None] + lay * m[..., None]
         rim = np.exp(-((d - Rc) / 2.5) ** 2) * k
         img += rim[..., None] * VIOLET
         scrim(img, bot=env(t, 49.3, 60.5, 0.8, 0.6))
-        equation_card(img, t, 54.4, 60.4, 1345)
+        equation_card(img, t, 54.4, 60.4)
         hud(img, f, env(t, 50.0, 60.4, 0.8, 0.6))
     img = glitch(img, inj * 0.35 * k_in, f)
-    caption(img, t, "Many agents.\nOne meta-governor.", 63.4, 68.2, 205, "disp", 66)
-    caption(img, t, "Sharper decisions. Less waste.\nOutputs that compound.", 68.6, 73.0, 205, "body", 50)
-    caption(img, t, "RESONATE.S.YNTHESIS", 73.2, 78.5, 1555, "disp", 64, WHITE, 0.5, 5.0)
-    caption(img, t, "keep the basin widening", 73.8, 78.5, 1645, "bodyit", 42, LAVENDER, 0.3)
-    caption(img, t, "made with the resonator", 74.6, 78.5, 1728, "monolight", 26, DIM, 0.0, 2.0)
+    cap(img, t, "s5a", "Many agents.\nOne meta-governor.", 63.4, 68.2, "disp")
+    cap(img, t, "s5b", "Sharper decisions. Less waste.\nOutputs that compound.", 68.6, 73.0, "body")
+    cap(img, t, "s5t", "RESONATE.S.YNTHESIS", 73.2, 78.5, "disp", WHITE, 0.5, 5.0)
+    cap(img, t, "s5c", "keep the basin widening", 73.8, 78.5, "bodyit", LAVENDER, 0.3)
+    cap(img, t, "s5d", "made with the resonator", 74.6, 78.5, "monolight", DIM, 0.0, 2.0)
+    if "s5e" in SLOTS:  # only the narrated cut
+        cap(img, t, "s5e", "narration voice · elevenlabs.io", 75.0, 78.5, "monolight", DIM, 0.0, 2.0)
     return img
 
 
@@ -1043,7 +1149,9 @@ def main():
     ap.add_argument("--end", type=float, default=DUR)
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     ap.add_argument("--crf", type=int, default=16)
+    ap.add_argument("--aspect", choices=sorted(LAYOUTS), default="9x16")
     a = ap.parse_args()
+    configure(a.aspect)
     if not os.path.exists(a.sim):
         os.makedirs(os.path.dirname(a.sim), exist_ok=True)
         np.savez_compressed(a.sim, **SIM.simulate())

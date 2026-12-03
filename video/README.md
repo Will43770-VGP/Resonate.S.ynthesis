@@ -39,12 +39,51 @@ when H gets too low or r overshoots. The κ / C / H numbers in the on-screen HUD
 simulation, and the screen says so ("live sim · kuramoto analogue").
 They show how the idea behaves. They are not measurements of a trained model.
 
+## The YouTube cut: `media/resonate-synthesis-film-16x9.mp4`
+
+The same 78 seconds in 1920×1080, with narration. Every frame is recomputed for landscape, not cropped
+from the vertical version:
+
+- **Layout.** The art stays at full height on a stage right of centre. Captions, the κ / C / H labels,
+  the governor-loss card and the HUD move to a text column on the left. Beyond the edges of the
+  portrait artworks, each piece continues as a dim, blurred mirror of itself rather than black bars.
+- **Transitions.** The pupils still glide to the centre of the frame for every dive and emerge.
+- **Finale.** The four medallions gather around the meta-governor on the stage.
+
+`render.py --aspect 16x9` selects this layout; the default `9x16` layout is unchanged.
+
+**Narration.** The voice is ElevenLabs "Victor", model `eleven_v4`. The takes, with their per-word
+timings, are in `assets/voiceover/`. `voiceover.py` builds the soundtrack:
+
+- it places each line on the timeline, with the captions retimed to follow the voice;
+- it tightens a few silent pauses and speeds up two long lines slightly (rubberband, pitch unchanged);
+- it levels every line;
+- it rebuilds the music bed with the label blips moved to the new label times;
+- it ducks the music under the voice (mids and highs −8.5 dB, lows −4 dB);
+- it brings the mix to −14 LUFS / −1.5 dBTP, which YouTube leaves as is;
+- it writes timed subtitles (`media/resonate-synthesis-film-16x9.srt`) from the word timings.
+
+```bash
+video/build_youtube.sh                    # ~10–15 min on 4 cores
+```
+
+**Publishing note.** ElevenLabs content generated on the free plan has
+[no commercial licence and must carry "elevenlabs.io" or "11.ai" in its title](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform).
+That stays true if the account is upgraded later. So:
+
+- Use a title such as `Resonate.S.ynthesis — the unified film (voice: elevenlabs.io)`.
+- Don't monetise the video.
+- For a monetised channel, regenerate the takes on a paid plan, then rebuild.
+
+The end card also credits the voice.
+
 ## Rebuild
 
 ```bash
 pip install -r video/requirements.txt     # numpy, opencv-python-headless, pillow; ffmpeg on PATH
-video/build.sh                            # ~10–20 min on 4 cores
+video/build.sh                            # vertical film, ~10–20 min on 4 cores
+video/build_youtube.sh                    # narrated 16:9 cut
 ```
 
-`render.py --stills 10,24,37` writes preview PNGs to `video/build/stills/`.
+`render.py --stills 10,24,37` writes preview PNGs to `video/build/stills/`. Add `--aspect 16x9` for the landscape layout.
 Fonts: Inter / Inter Display and JetBrains Mono. If they're missing, DejaVu Sans is used instead.
