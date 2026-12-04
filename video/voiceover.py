@@ -49,20 +49,21 @@ SCRIPT = {
     "L13": "Let's keep the basin widening.",
 }
 
-# take, start on the film timeline (s), tempo, pauses to tighten (word index after which the gap is cut)
+# take, start on the film timeline (s), tempo, pauses to tighten: word index after which the gap is cut,
+# or (index, seconds of pause to keep)
 CUES = [
     ("L01", 1.10, 1.00, []),
     ("L02", 6.60, 1.00, []),
-    ("L03", 10.35, 1.00, [5]),       # "output. | Feeds"
+    ("L03", 10.45, 1.00, [5]),       # "output. | Feeds"
     ("L04", 18.40, 1.00, []),
-    ("L05", 21.10, 1.08, [2, 13]),   # "system | — a brain", "cloud | — as"
-    ("L06", 29.10, 1.04, []),
-    ("L07", 34.80, 1.00, []),
-    ("L08", 41.00, 1.00, []),
+    ("L05", 21.25, 1.08, [2, 13]),   # "system | — a brain", "cloud | — as"
+    ("L06", 29.42, 1.04, [5]),       # "connect. | Not"
+    ("L07", 35.05, 1.00, [(0, 0.30), 6]),  # "Coherence. | How" (keep 0.3 s), "Sharp | — but"
+    ("L08", 41.00, 1.04, [6]),       # "data | — the"
     ("L09", 49.20, 1.00, []),
-    ("L10", 54.40, 1.00, []),
+    ("L10", 54.30, 1.00, [7]),       # "alive | — instead"
     ("L11", 63.40, 1.00, []),
-    ("L12", 68.60, 1.00, []),
+    ("L12", 68.40, 1.04, []),
     ("L13", 74.60, 1.00, []),
 ]
 KEEP_GAP = 0.24       # seconds of pause kept when a gap is tightened
@@ -100,16 +101,16 @@ def tighten(x, words, after_idx):
     removed = []
     db = frame_db(x)
     floor = db.max() - 38.0
-    for i in sorted(after_idx, reverse=True):
+    for i, keep in sorted(((g, KEEP_GAP) if isinstance(g, int) else g for g in after_idx), reverse=True):
         g0, g1 = words[i][2], words[i + 1][1]
         # the next "word" may be a dash: skip to the next real word
         j = i + 1
         while words[j][0] in ("—", "–") and j + 1 < len(words):
             j += 1
         g1 = words[j][1]
-        if g1 - g0 <= KEEP_GAP + 0.04:
+        if g1 - g0 <= keep + 0.04:
             continue
-        c0, c1 = g0 + KEEP_GAP / 2, g1 - KEEP_GAP / 2
+        c0, c1 = g0 + keep / 2, g1 - keep / 2
         seg = db[int(c0 / 0.01): int(c1 / 0.01)]
         if len(seg) and seg.max() > floor:
             print(f"    gap after '{words[i][0]}' is not silent ({seg.max():.0f} dB) — left alone")

@@ -56,7 +56,8 @@ from the vertical version:
 timings, are in `assets/voiceover/`. `voiceover.py` builds the soundtrack:
 
 - it places each line on the timeline, with the captions retimed to follow the voice;
-- it tightens a few silent pauses and speeds up two long lines slightly (rubberband, pitch unchanged);
+- it tightens a few silent pauses and speeds up four long lines by 4–8 % (rubberband, pitch unchanged), so the voice
+  fits the picture with a breath of at least 0.3 s between lines;
 - it levels every line;
 - it rebuilds the music bed with the label blips moved to the new label times;
 - it ducks the music under the voice (mids and highs −8.5 dB, lows −4 dB);

@@ -1,0 +1,85 @@
+1
+00:00:01,260 --> 00:00:06,310
+Resonance Synthesis. A scalar manifold for
+adaptive compressors.
+
+2
+00:00:06,600 --> 00:00:10,370
+Most systems today quietly eat themselves.
+
+3
+00:00:10,450 --> 00:00:14,090
+AI loops on its own output. Feeds echo.
+
+4
+00:00:14,130 --> 00:00:18,300
+Habits recycle… until everything feels flat.
+
+5
+00:00:18,400 --> 00:00:21,210
+Resonance Synthesis is the fix.
+
+6
+00:00:21,250 --> 00:00:24,235
+Treat any system — a brain, an AI,
+
+7
+00:00:24,275 --> 00:00:26,580
+a team, a market, the cloud —
+
+8
+00:00:26,620 --> 00:00:29,352
+as a tuned engine, with three knobs.
+
+9
+00:00:29,420 --> 00:00:32,303
+Coupling. How tightly the parts connect.
+
+10
+00:00:32,343 --> 00:00:34,978
+Not too loose… not too tight.
+
+11
+00:00:35,050 --> 00:00:40,960
+Coherence. How cleanly the signal focuses.
+Sharp — but not rigid.
+
+12
+00:00:41,000 --> 00:00:44,883
+Entropy injection. Controlled bursts of
+fresh data —
+
+13
+00:00:44,923 --> 00:00:47,635
+the spark that keeps novelty alive.
+
+14
+00:00:49,200 --> 00:00:54,090
+A tiny governor constantly nudges the system
+back to the sweet spot…
+
+15
+00:00:54,300 --> 00:00:57,340
+so it stays usefully weird, predictive,
+
+16
+00:00:57,380 --> 00:01:01,830
+and alive — instead of collapsing into
+repetition, or noise.
+
+17
+00:01:03,400 --> 00:01:06,770
+Many agents. One meta-governor.
+
+18
+00:01:08,400 --> 00:01:11,822
+Sharper decisions. Less wasted energy.
+
+19
+00:01:11,862 --> 00:01:14,342
+Outputs that actually compound.
+
+20
+00:01:14,760 --> 00:01:16,930
+Let's keep the basin widening.
+
