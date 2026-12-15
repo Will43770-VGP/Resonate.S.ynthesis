@@ -59,6 +59,10 @@ for g in (1.0, 1.5):
 # best guess at an optimised pair: grounded, moderately coupled, two-sided, on top of accumulation
 C["accumulate+best"] = dict(alpha=0.2, beta=0.2, two_sided=True, accumulate=True)
 C["accumulate"] = dict(accumulate=True, no_human=True)
+# follow-up, chosen after seeing the results above: independent (alpha 0) and grounded humans
+C["accumulate+grounded_indep"] = dict(alpha=0.0, beta=0.2, accumulate=True)
+C["accumulate+grounded_indep_two_sided"] = dict(alpha=0.0, beta=0.2, two_sided=True, accumulate=True)
+C["accumulate+skilled_two_sided"] = dict(gamma=1.1, unaware=0.1, two_sided=True, accumulate=True)
 CONDITIONS = C
 
 
