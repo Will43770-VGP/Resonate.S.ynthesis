@@ -28,14 +28,14 @@ Sharper decisions, less wasted energy and money, outputs that actually compound.
 Resonance Synthesis is a scalar manifold for any adaptive compressor. It uses three tunable parameters plus a governor loss that actively steers the system away from collapse.
 
 **The three scalars**  
-- **Coupling strength (κ)**: average pairwise similarity / mutual information / transfer entropy across subsystems. Intermediate κ is the viable window.  
+- **Coupling strength (κ)**: average pairwise similarity / mutual information / transfer entropy across subsystems. Hypothesis: intermediate κ is the viable window (not yet tested).  
 - **Selective coherence (C_int)**: participation ratio of the covariance eigenvalues of activations (effective rank).  
 - **Entropy flux (H)**: output entropy or prediction-error variance.
 
 **Governor loss** (added to any base loss):  
 \[ \mathcal{L}_{\text{gov}} = \lambda_1 (\kappa - \kappa_{\text{target}})^2 + \lambda_2 (C_{\text{int}} - C_{\text{int}}^{\text{target}})^2 - \lambda_3 H \]
 
-This loss runs live during training or inference. It forces the compressor into the intermediate zone where predictive reach and interventional efficacy peak, while the entropy term prevents Model Autophagy Disorder (MAD).
+This loss runs live during training or inference. It is designed to push the compressor toward an intermediate zone where, by hypothesis, predictive reach and interventional efficacy peak, and to use the entropy term to resist Model Autophagy Disorder (MAD). Both effects are untested; see the fact-check below.
 
 **Implementation**  
 - Single ResonanceAiGent: tiny transformer + governor (no .detach() on activations, subsampled coupling matrix, gradient clip).  
@@ -43,7 +43,17 @@ This loss runs live during training or inference. It forces the compressor into 
 - Ephemeral lifecycle: create/train/deploy/delete in milliseconds so consumption descends in parallel with demand.
 
 **Fact-check**  
-MAD is documented in Nature (2024) and multiple 2025 papers on synthetic-data loops. Participation ratio (C_int) and edge-of-chaos criticality are standard in current AI/neuroscience/physics literature. No inconsistencies.
+What the literature supports, and what is still a hypothesis. Paper notes with exact quotes are in [`corpus/`](corpus/); claim-by-claim ratings are in [`corpus/claims.md`](corpus/claims.md).
+
+- **Supported:** training generative models on their own output degrades them. The term "MAD" comes from [Alemohammad et al. (2023)](https://arxiv.org/abs/2307.01850). The same family of effects is documented in Nature as "model collapse" by [Shumailov et al. (2024)](https://doi.org/10.1038/s41586-024-07566-y).
+- **Supported:** participation ratio (C_int) is a standard measure of effective dimensionality, e.g. [Wang et al. (2025)](https://doi.org/10.7554/eLife.100666). Coupling and dimensionality are linked in real cortex ([Dahmen et al. (2026)](https://doi.org/10.1038/s41593-026-02395-w)), so κ and C_int may not be independent knobs.
+- **Supported, with caveats:** very deep networks train well only near the edge of chaos ([Schoenholz et al. (2016)](https://arxiv.org/abs/1611.01232)). Some authors call the broader criticality hypothesis controversial ([Morales & Muñoz (2021)](https://doi.org/10.3390/biology10080702)).
+- **Untested:** that the entropy term prevents MAD. The published remedies are fresh real data, keeping real data alongside synthetic data, or higher-quality synthetic data ([Alemohammad et al. (2023)](https://arxiv.org/abs/2307.01850); [Gerstgrasser et al. (2024)](https://arxiv.org/abs/2404.01413); [Wang et al. (2024)](https://arxiv.org/abs/2412.14872)). No paper found so far shows that added randomness or higher output entropy does the same job.
+- **Untested:** that intermediate κ is the viable window for AI systems.
+- **Open disagreement:** the collapse literature uses at least eight conflicting definitions, and some collapse scenarios are readily avoidable ([Schaeffer et al. (2025)](https://arxiv.org/abs/2503.03150)). Say which definition a result refers to.
+- **Closest prior work:** [Zhang (2026)](https://arxiv.org/abs/2605.14588) monitors entropy and representational diversity and regulates learning to prevent "silent collapse" (single-author preprint).
+
+Any steelman test should compare the governor against the simplest known fix: keeping real data in the training pool.
 
 ---
 

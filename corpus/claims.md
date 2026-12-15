@@ -1,7 +1,7 @@
 # README claims checked against the corpus
 
 Status: **supported**, **partly supported**, **unsupported** or **untested**. Each line cites
-papers in `corpus/papers/`. Last reviewed 2026-12-15.
+papers in `corpus/papers/`. Last reviewed 2026-12-15. The README fact-check was revised to match on 2026-12-15.
 
 | README claim | Status | Evidence |
 | --- | --- | --- |
