@@ -11,6 +11,8 @@ papers in `corpus/papers/`. Last reviewed 2026-12-15. The README fact-check was 
 | Participation ratio is a standard effective-dimension measure | supported | wang-2025-elife-participation-ratio, dahmen-2026-recurrence-dimensionality |
 | Edge-of-chaos criticality is standard in the literature | supported, with caveats | schoenholz-2016-edge-of-chaos, morales-2021-criticality-representation (which calls the hypothesis controversial) |
 | Intermediate κ is the viable window | untested | dahmen-2026-recurrence-dimensionality links coupling to dimensionality but does not test an "intermediate window" for AI systems. |
+| A human regulator prevents collapse | partly supported | feng-2024-verification and yi-2026-verifier-convergence: verifiers prevent collapse, but the model converges to the verifier's knowledge. ferbach-2024-curation, qiao-2026-selection-bias, wei-2026-coevolving-preferences, kirk-2023-rlhf-diversity: preference-based or biased curation amplifies bias and cuts rare cases. Project experiment `experiments/human_regulator`: a reject-only human removed noise (invalid mass 0.21 → 0.01) but barely slowed collapse (TV 0.54 → 0.47); a human biased against rare outcomes erased them; 5% real data on top cut TV to 0.36. |
+| κ / C_int drift is an early warning of collapse | not supported | Project experiment `experiments/human_regulator`: the alarm fired late (gen 5–10) or never (2/5 seeds), and calling the human on it matched random timing (TV 0.513 vs 0.514). One setting, one threshold. |
 | "No inconsistencies" | unsupported | See rows above. The collapse literature also disagrees with itself (schaeffer-2025-collapse-position). |
 
 ## Closest prior work
