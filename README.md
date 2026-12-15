@@ -35,7 +35,7 @@ Resonance Synthesis is a scalar manifold for any adaptive compressor. It uses th
 **Governor loss** (added to any base loss):  
 \[ \mathcal{L}_{\text{gov}} = \lambda_1 (\kappa - \kappa_{\text{target}})^2 + \lambda_2 (C_{\text{int}} - C_{\text{int}}^{\text{target}})^2 - \lambda_3 H \]
 
-This loss runs live during training or inference. It is designed to push the compressor toward an intermediate zone where, by hypothesis, predictive reach and interventional efficacy peak, and to use the entropy term to resist Model Autophagy Disorder (MAD). Both effects are untested; see the fact-check below.
+This loss runs live during training or inference. It is designed to push the compressor toward an intermediate zone where, by hypothesis, predictive reach and interventional efficacy peak, and to use the entropy term to resist Model Autophagy Disorder (MAD). The first test of the entropy claim did not support it; see the fact-check below.
 
 **Implementation**  
 - Single ResonanceAiGent: tiny transformer + governor (no .detach() on activations, subsampled coupling matrix, gradient clip).  
@@ -48,12 +48,12 @@ What the literature supports, and what is still a hypothesis. Paper notes with e
 - **Supported:** training generative models on their own output degrades them. The term "MAD" comes from [Alemohammad et al. (2023)](https://arxiv.org/abs/2307.01850). The same family of effects is documented in Nature as "model collapse" by [Shumailov et al. (2024)](https://doi.org/10.1038/s41586-024-07566-y).
 - **Supported:** participation ratio (C_int) is a standard measure of effective dimensionality, e.g. [Wang et al. (2025)](https://doi.org/10.7554/eLife.100666). Coupling and dimensionality are linked in real cortex ([Dahmen et al. (2026)](https://doi.org/10.1038/s41593-026-02395-w)), so κ and C_int may not be independent knobs.
 - **Supported, with caveats:** very deep networks train well only near the edge of chaos ([Schoenholz et al. (2016)](https://arxiv.org/abs/1611.01232)). Some authors call the broader criticality hypothesis controversial ([Morales & Muñoz (2021)](https://doi.org/10.3390/biology10080702)).
-- **Untested:** that the entropy term prevents MAD. The published remedies are fresh real data, keeping real data alongside synthetic data, or higher-quality synthetic data ([Alemohammad et al. (2023)](https://arxiv.org/abs/2307.01850); [Gerstgrasser et al. (2024)](https://arxiv.org/abs/2404.01413); [Wang et al. (2024)](https://arxiv.org/abs/2412.14872)). No paper found so far shows that added randomness or higher output entropy does the same job.
+- **Not supported so far:** that the entropy term prevents MAD. The published remedies are fresh real data, keeping real data alongside synthetic data, or higher-quality synthetic data ([Alemohammad et al. (2023)](https://arxiv.org/abs/2307.01850); [Gerstgrasser et al. (2024)](https://arxiv.org/abs/2404.01413); [Wang et al. (2024)](https://arxiv.org/abs/2412.14872)). Our own steelman test ([`experiments/governor_vs_real_data`](experiments/governor_vs_real_data/)) found the opposite in a small controlled setting: the entropy term spread probability onto impossible outputs and made collapse worse; holding κ and C_int at their healthy values did not slow collapse; keeping real data did.
 - **Untested:** that intermediate κ is the viable window for AI systems.
 - **Open disagreement:** the collapse literature uses at least eight conflicting definitions, and some collapse scenarios are readily avoidable ([Schaeffer et al. (2025)](https://arxiv.org/abs/2503.03150)). Say which definition a result refers to.
 - **Closest prior work:** [Zhang (2026)](https://arxiv.org/abs/2605.14588) monitors entropy and representational diversity and regulates learning to prevent "silent collapse" (single-author preprint).
 
-Any steelman test should compare the governor against the simplest known fix: keeping real data in the training pool.
+Next tests worth running: an entropy term that pulls H toward a target instead of always maximising it, settings where collapse is mainly mode collapse rather than tail loss, and larger models. Each should be compared against the simplest known fix: keeping real data in the training pool.
 
 ---
 
