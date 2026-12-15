@@ -19,8 +19,18 @@ startup mode. In startup mode, Claude's first reply, before anything else:
 3. Restates the user's request in one line and names the protocol it falls under
    (research, code, or writing), then proceeds.
 
+The hook also loads the research corpus index (`corpus/INDEX.md`) and the README claim
+checks (`corpus/claims.md`) into context, at startup, after `/clear` and after compaction.
+
 Startup mode ends after that first reply. It is orientation, not a gate: if the user's
 first message is urgent or trivial, keep the orientation to a single line.
+
+## Research corpus
+
+`corpus/` is the project's verified paper library: one note per paper with a verbatim quote of
+its finding, a generated index, and `claims.md`, which rates the README's claims against the
+evidence. Use the `corpus` skill (`.claude/skills/corpus/SKILL.md`) to search it, add papers or
+audit claims. Check the corpus before searching, and add papers that matter to it.
 
 ## Research protocol
 
