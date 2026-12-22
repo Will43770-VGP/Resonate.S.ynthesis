@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Did It Work?</title>
+<meta name="claude:search" content="A clickable demo that builds advice out of failed repairs. Search a dryer heating problem, mark what wasn't it, and a branch grows from real forum repair stories while suspects get crossed off. Endings stay hidden until you ask. Blue and white with a hot orange accent. Also: troubleshooting tree, fail tree, dryer repair guide.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111418);--ink:light-dark(#101828,#f2f4f7);--sub:light-dark(#475166,#aeb7c4);--cold:light-dark(#1446c8,#9ab7ff);--coldbg:light-dark(#e8eefd,#1b2640);--line:light-dark(#a9bff5,#3a4f82);--hot:light-dark(#c23a07,#ff8a5a);--hotbg:light-dark(#ffe8dd,#3b1f13);--band:light-dark(#1446c8,#0f3596);--coil:#ff6a2b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,system-ui,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h1{font-size:clamp(38px,6vw,52px)}h2{font-size:clamp(26px,3.6vw,34px)}h3{font-size:21px}
+p{margin:0;max-width:66ch}a{color:var(--cold)}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--coil);outline-offset:2px}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}.in{max-width:1160px;margin:auto}
+header{background:var(--band);color:#fff}
+header .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,250px);gap:24px clamp(20px,5vw,72px);align-items:center}
+header p{margin-top:8px;color:#e3eaff}
+form{display:flex;gap:8px;margin-top:20px}
+input{flex:1;height:52px;padding:0 16px;border:0;border-radius:8px;background:#fff;color:#101828;font-size:17px}
+input::placeholder{color:#5b657a}
+.go{height:52px;padding:0 20px;border:0;border-radius:8px;background:var(--coil);color:#1d0b02;font-weight:600}
+#starts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#starts button{min-height:44px;padding:8px 14px;border:1.5px solid #9db6f7;border-radius:8px;background:none;color:#fff;text-align:left;line-height:1.25}
+#starts [aria-pressed=true]{background:#fff;color:#1446c8;border-color:#fff;font-weight:600}
+#msg{margin-top:12px;color:#fff}#msg:empty{display:none}
+#dryer{width:100%;display:block}
+.cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:32px clamp(24px,5vw,64px);align-items:start}
+#tree{list-style:none;margin:20px 0 0;padding:0}
+#tree>li{position:relative;padding:0 0 20px 40px}
+#tree>li::before{content:"";position:absolute;left:13px;top:0;bottom:0;width:4px;background:var(--line);border-radius:2px}
+#tree>li:last-child::before{bottom:auto;height:20px}
+.dot{position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--cold);color:var(--bg);display:grid;place-items:center}
+.dot svg{width:14px;height:14px}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.link{border:0;background:none;color:var(--cold);text-decoration:underline;min-height:44px;margin:-10px 0;padding:0 4px;white-space:nowrap;font-size:15px}
+.tell{margin-top:6px;font-weight:500}
+.out{list-style:none;margin:10px 0 0;padding:12px 14px;background:var(--coldbg);border-radius:8px;display:grid;gap:7px;font-size:16px;line-height:1.4}
+.forks{display:grid;gap:8px;margin-top:12px}
+.forks button{display:flex;align-items:center;gap:12px;min-height:48px;padding:8px 14px;border:2px solid var(--line);border-radius:8px;background:var(--bg);text-align:left;font-weight:500;position:relative}
+.forks button::before{content:"";position:absolute;right:100%;top:50%;width:26px;height:4px;margin-top:-2px;background:var(--line)}
+.forks button:hover{border-color:var(--cold);background:var(--coldbg)}
+.forks span{margin-left:auto;color:var(--sub);font-size:15px;font-weight:400;white-space:nowrap}
+.few{margin-top:12px;font-size:15px;color:var(--sub)}
+.few button{border:0;background:none;color:var(--cold);text-decoration:underline;min-height:44px;padding:0 10px 0 0}
+#left{background:var(--hotbg);border-radius:14px;padding:22px;position:sticky;top:16px}
+.big{font:700 64px/1 "Barlow Semi Condensed",Barlow,sans-serif;color:var(--hot)}
+#left .go{width:100%;margin-top:16px}
+#left ul{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:14px}
+#left.open{position:static}#left li b{font-weight:600}#left li p+p{margin-top:8px}#left li p{font-size:16px;line-height:1.4}
+#left .x{color:var(--sub);font-size:16px}.x s{text-decoration-thickness:2px}
+.tag{display:inline-block;font-size:14px;font-weight:600;border-radius:5px;padding:1px 7px;border:1.5px solid var(--hot);color:var(--hot)}
+.tag.ok{background:var(--coil);border-color:var(--coil);color:#1d0b02}
+.note{margin-top:14px;font-size:15px;color:var(--sub)}
+#all{background:var(--coldbg)}
+#rows{display:grid;margin-top:18px}
+details{border-top:2px solid var(--line);padding:12px 0}
+summary{cursor:pointer;list-style:none;display:grid;grid-template-columns:170px minmax(0,1fr) minmax(150px,230px);gap:6px 18px;align-items:center;min-height:44px}
+summary::-webkit-details-marker{display:none}
+summary b{font-weight:600}
+.str{display:flex;flex-wrap:wrap;row-gap:6px}
+.str i{font-style:normal;font-size:14px;line-height:1.3;padding:3px 8px;border-radius:5px;border:1.5px solid var(--line);background:var(--bg);margin-right:12px;position:relative}
+.str i::after{content:"";position:absolute;left:100%;top:50%;width:13px;height:2px;background:var(--line)}
+.str i.me{background:var(--cold);border-color:var(--cold);color:var(--bg);font-weight:600}
+.end{font-weight:600;color:var(--hot)}.end.hid{color:var(--sub);font-weight:400}
+.gone{opacity:.7}#tree>li{scroll-margin-top:12px}
+details ol{margin:12px 0 0;padding-left:22px;display:grid;gap:5px;max-width:72ch}
+details>p{margin-top:10px}
+footer{color:var(--sub);font-size:16px}footer .in{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px 48px}footer h3{color:var(--ink);margin-bottom:6px}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}#left{position:static}summary{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){#numl{display:none}#num{font-size:80px;transform:translateY(14px)}header .in{grid-template-columns:minmax(0,1fr) 92px;gap:8px 12px}header .in>div:first-child{display:contents}.ttl{grid-column:1}#dryer{grid-column:2;grid-row:1}.srch{grid-column:1/-1}form{flex-direction:column}input{flex:none;width:100%}}
+</style>
+</head>
+<body>
+<header class="band"><div class="in">
+  <div>
+    <div class="ttl"><h1>Did It Work?</h1><p>Search a dryer problem. You get what failed for other people first, and the answer only when you ask.</p></div>
+    <div class="srch">
+      <form id="f"><input id="q" aria-label="Describe the problem and what you already tried" placeholder="What's wrong, and what have you tried?" autocomplete="off"><button class="go">Search</button></form>
+      <div id="starts" role="group" aria-label="Starting points"></div>
+      <p id="msg" role="status"></p>
+    </div>
+  </div>
+  <svg id="dryer" viewBox="0 0 220 260" role="img" aria-label="Dryer showing how many suspects are left">
+    <ellipse cx="112" cy="250" rx="98" ry="8" fill="#0a2f91"/>
+    <rect x="14" y="8" width="192" height="238" rx="12" fill="#f6f8fc"/><path d="M176 8h18a12 12 0 0 1 12 12v214a12 12 0 0 1-12 12h-18z" fill="#d5ddee"/>
+    <rect x="14" y="54" width="192" height="3" fill="#b7c3de"/>
+    <circle cx="44" cy="31" r="12" fill="#1446c8"/><path d="M44 31V21" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    <rect x="72" y="23" width="66" height="16" rx="3" fill="#1d2b4a"/><path d="M80 31h30" stroke="#ff6a2b" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="110" cy="148" r="78" fill="#b7c3de"/><circle cx="110" cy="148" r="70" fill="#eef2fa"/><circle cx="110" cy="148" r="58" fill="#1d2b4a"/>
+    <circle id="glow" cx="110" cy="148" r="58" fill="#ff6a2b"/>
+    <path d="M66 122a52 52 0 0 1 34-24" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".55"/>
+    <text id="num" x="110" y="160" text-anchor="middle" fill="#fff" font-family="Barlow Semi Condensed,Barlow,sans-serif" font-weight="700" font-size="58"></text>
+    <text id="numl" x="110" y="183" text-anchor="middle" fill="#fff" font-family="Barlow,sans-serif" font-weight="600" font-size="15"></text>
+  </svg>
+</div></header>
+
+<main>
+<section class="band"><div class="in cols">
+  <div><h2>Your branch</h2><ol id="tree"></ol></div>
+  <aside id="left" aria-live="polite"></aside>
+</div></section>
+<section class="band" id="all"><div class="in">
+  <h2>The stories this tree is made of</h2>
+  <p style="margin-top:8px" id="allp"></p>
+  <div id="rows"></div>
+</div></section>
+</main>
+<footer class="band"><div class="in">
+  <div><h3>Where this comes from</h3><p>20 stories from 19 repair threads on three public forums, retold in short form. Every story links to its thread. The numbers count stories, so they are not odds.</p></div>
+  <div><h3>Before you touch a dryer</h3><p>Unplug it first. Outlets, breakers and fuse panels are an electrician's job. Gas dryers are left out on purpose. This is a throwaway demo, not repair advice.</p></div>
+</div></footer>
+
+<script>
+{
+// ---- the vocabulary: things people ruled out ----
+const NAME={element:'Heating element',fuse:'Thermal fuse',hilimit:'Thermostats and cutoffs',thermistor:'Thermistor (heat sensor)',board:'Control board',panel:'Button and display board',motor:'Motor',wiring:'Burnt wire',power:'House power',breaker:'Main breaker',outlet:'Wall outlet',cord:'Power cord',vent:'Blocked vent',lint:'Lint inside the dryer',hot:'Runs hot even on no-heat',relay:'Heat relay',temp:'Temperature control',hose:'Vent hose',nohose:'Dries fine with the hose off'};
+const SHORT={element:'Element',fuse:'Fuse',hilimit:'Thermostats',thermistor:'Thermistor',board:'Board',panel:'Buttons',motor:'Motor',wiring:'Wire',power:'Power',breaker:'Breaker',outlet:'Outlet',cord:'Cord',vent:'Vent',lint:'Lint',hot:'Hot on no-heat',relay:'Relay',temp:'Temp control',hose:'Hose',nohose:'Fine without hose'};
+const CLUE={hot:1,nohose:1};               // things noticed, not things swapped
+const KILLS={power:['breaker','outlet','subpanel'],hot:['vent','hilimit','thermistor']}; // what else a dead end clears
+
+const STARTS={
+ cold:{t:'It runs, but no heat',say:'The drum turns, the air is cold.',tell:{
+  element:'The element is the last stop. Something before it may be keeping the power from getting there.',
+  fuse:'The fuse is a safety cutoff. If a good one is in and it\'s still cold, the break is somewhere else.',
+  hilimit:'These switches cut the heat when it gets too hot. If they\'re good, the heat isn\'t being stopped here.',
+  thermistor:'Careful with this one. In one story it tested fine, and $250 of other parts later it turned out to be burnt.',
+  board:'If a new board stays cold too, the board may not be getting the go-ahead. On some dryers a switch in the motor has to report that the drum is spinning first.',
+  panel:'The buttons and display don\'t usually stop the heat, and here a new one changed nothing.',
+  motor:'With the motor swapped as well, the big parts are used up. What\'s left is what joins them together.',
+  wiring:'The wire fix lasted about a month. Next time, something bigger was charred too.',
+  power:'A dryer can spin on half its power, but it needs all of it to heat. Good power clears the house, as long as it was measured at the dryer.',
+  breaker:'There can be more between the panel and the dryer than you know about.',
+  outlet:'If the outlet isn\'t it, the trouble is further back toward the panel.',
+  cord:'It ran again but stayed cold, so the bad wiring may have hurt something else.',
+  vent:'Air is getting out, so trapped heat is less likely to be the cause.',
+  lint:'Clean inside and still cold, so lint isn\'t the whole story.'}},
+ hot:{t:'The same part keeps blowing, or it gets too hot',say:'You replace a fuse or thermostat and it dies again.',tell:{
+  fuse:'The fuse is doing its job. It blows because something is too hot, so a new one only buys time.',
+  hilimit:'These cut out because of heat too. Something else is making it.',
+  vent:'Air is getting out, so the heat isn\'t trapped. Something is making too much of it.',
+  lint:'Clean inside and still too hot, so lint isn\'t the source.',
+  element:'If the element isn\'t shorted, something is telling it to stay on.',
+  thermistor:'The sensor is reading the heat correctly. Something isn\'t acting on it.',
+  hot:'The heat should be off on this setting. A helper in one thread cut it down to three things: a shorted element, a shorted wire, or the control board.',
+  relay:'A new relay and it\'s still too hot, so whatever is holding the heat on comes before the relay.',
+  temp:'Changing the setting changed nothing, so the setting isn\'t being followed.',
+  power:'Good power doesn\'t explain a part that keeps burning out.'}},
+ slow:{t:'It heats, but takes 2 or 3 runs to dry',say:'Clothes come out warm and still damp.',tell:{
+  lint:'The inside was packed with lint, and clearing it still wasn\'t enough.',
+  hose:'A new hose and still slow, so the blockage isn\'t in the hose.',
+  nohose:'So the dryer itself is fine. The blockage is past the hose.'}}
+};
+
+// ---- the stories. no = what it wasn't, in order. end.p = part(s) it turned out to be ----
+const P='https://forum.partsdr.com/showthread.php?t=';
+const C=[
+{s:'cold',m:'Samsung DV50F9A6',u:P+2348,no:[['vent','Ran it with the vent off. Still cold.'],['power','Measured 240 volts at the dryer. Fine.'],['element','New heater assembly. Still cold.'],['fuse','New fuse. Still cold.'],['thermistor','New thermistor. Still cold.'],['board','New control board. Still cold.']],
+ end:{p:['motor'],n:'A switch inside the motor',st:'ok',w:'A whole new motor fixed it. The clue was that a built-in test made it heat, so every heating part worked.'}},
+{s:'cold',m:'Samsung DV45H6300',u:P+2507,no:[['element','Both elements tested good.'],['hilimit','All tested good.'],['thermistor','Tested good.']],
+ end:{p:['motor'],n:'A switch inside the motor',st:'ok',w:'The dryer had briefly been in 6 inches of water. A new motor brought the heat back.'}},
+{s:'cold',m:'Samsung DV328AEW',u:P+1882,no:[['cord','It had been wired wrong and sparked. Rewired, it ran but stayed cold.'],['outlet','It gave 80 and 40 volts. A new outlet wasn\'t the fix.']],
+ end:{p:['breaker'],n:'The breaker',st:'ok',w:'One of its two sides was dead. That left enough power to spin the drum but not to heat.'}},
+{s:'cold',m:'Whirlpool LEQ9030',u:'https://appliantology.org/topic/106140-whirlpool-leq9030pq0-dryer-no-heat/',no:[['breaker','Swapped the breakers. Still cold.'],['element','New element. Still cold.'],['hilimit','New thermostats and cutoff kit. Still cold.'],['fuse','New thermal fuse. Still cold.'],['power','The main panel read fine.']],
+ end:{p:['subpanel'],n:'A fuse in a second panel',st:'ok',w:'Nobody knew the house had a second panel. One of its fuses let through 87 volts. Five new dryer parts weren\'t the problem.'}},
+{s:'cold',m:'Samsung DV431AEP',u:P+1187,no:[['element','Measured 9 ohms, which is good.']],
+ end:{p:['hilimit'],n:'The high-limit thermostat',st:'ok',w:'It tested dead. A new one fixed it, and the helper warned to find out why it overheated.'}},
+{s:'cold',m:'Samsung DV203AES',u:P+1851,no:[['element','Tested good. A new one later was still cold.'],['fuse','Tested good.'],['hilimit','Tested good.'],['thermistor','Tested good at first.'],['power','240 volts. Fine.'],['board','New board. Still cold.'],['panel','New button board. Still cold.']],
+ end:{p:['thermistor'],n:'The thermistor',st:'back',w:'A $16 part, found burnt after $250 of boards that weren\'t needed. The heat came back, then it ran too hot and kept blowing fuses. The thread still says FIXED.'}},
+{s:'cold',m:'Samsung DV328AEW (2nd)',u:P+749,no:[['hilimit','Tested good.'],['element','About 10 ohms, which is good.'],['power','Fine.'],['fuse','Tested good.'],['thermistor','Tested good.']],
+ end:{p:['board'],n:'The control board',st:'ok',w:'With everything else ruled out, a new board fixed it. The old one had a burnt wire at the heat relay.'}},
+{s:'cold',m:'Samsung DV419AEW',u:P+1678,no:[['wiring','Replaced a burnt wire by the element. Good for about a month.'],['element','Tested good.'],['hilimit','Tested good.'],['power','241 volts. Fine.'],['lint','Cleared out the first time.']],
+ end:{p:['board'],n:'The control board',st:'ok',w:'It was visibly charred. A new board and fresh wire ends got it working.'}},
+{s:'cold',m:'Samsung DV448AEP',u:P+749,no:[['lint','None trapped.'],['vent','Good airflow.'],['hilimit','Tested good.']],
+ end:{p:['element'],n:'The heating element',st:'ok',w:'The coil had a break in it. A new one got it hot again.'}},
+{s:'cold',m:'Samsung DV419AEW (2nd)',u:P+2030,no:[['element','Replaced twice. One lasted a month, the next a few weeks.'],['vent','The parts shop blamed it. It wasn\'t clogged.']],
+ end:{p:['wiring'],n:'A burnt wire or loose connection',st:'ok',w:'The third time, the element was fine. The wire to the thermal limit was fried. New wire and limit, good for a few loads when they last wrote.'}},
+{s:'cold',m:'Samsung DV331AEW',u:P+2563,no:[['thermistor','New one. Still cold.'],['board','New board. Still cold.'],['motor','New motor. Still cold.'],['element','New heater assembly. Still cold.'],['power','Measured 220 volts. Fine.']],
+ end:{p:['wiring'],n:'A burnt wire or loose connection',st:'maybe',w:'It started heating while they worked through the test sheet. The helper\'s best guess was a loose connection. Nobody proved it.'}},
+{s:'hot',m:'Whirlpool WED9200',u:P+4,no:[['fuse','Replaced twice. Each lasted about a day.']],
+ end:{p:['element'],n:'A shorted heating element',st:'ok',w:'It tested shorted, which can keep the heat on when it should be off. New element, thermistor and fuse fixed it.'}},
+{s:'hot',m:'Whirlpool WED9400',u:P+40,no:[['fuse','New fuse. Blew after 5 or 6 loads.'],['vent','Cleaned all the way outside. Still blew.']],
+ end:{p:['element'],n:'A shorted heating element',st:'ok',w:'It was shorted and broken in 3 or 4 places. With new heating parts it was still working about a month later.'}},
+{s:'hot',m:'Whirlpool WED9500',u:P+1307,no:[['fuse','Replaced 15 times or more by the end.'],['thermistor','New one. Lasted 1 cycle.'],['lint','Vacuumed everything. Blew again.'],['element','New one. Worked once.'],['vent','Cleaned. Lasted 5 cycles.'],['hilimit','New set. Clothes too hot to hold.'],['hot','One minute on air-only was really hot.']],
+ end:{p:['board'],n:'The control board',st:'ok',w:'It was keeping the heat on all the time. With a new one, air-only finally ran cold.'}},
+{s:'hot',m:'Whirlpool WED9550',u:P+2583,no:[['fuse','Replaced twice. Each blew before the cycle ended.'],['vent','No blockage.'],['element','Tested, not shorted.'],['thermistor','Tested good.'],['hilimit','Tested good.'],['hot','Air-only ran hot.']],
+ end:{p:['board'],n:'The control board',st:'ok',w:'Everyone said to replace the element, thermistor and limit. They tested first and only bought the board.'}},
+{s:'hot',m:'Kenmore 110.63942100',u:'https://forum.appliancepartspros.com/t/dryer-blows-thermal-fuse/299348',no:[['fuse','Replaced over and over. About one load each.'],['hilimit','New cutoff kit. One more load.'],['thermistor','Checked, normal.'],['element','10 ohms and not shorted.'],['relay','New heat relay. Still ran hot.'],['temp','New temperature control. Same problem.'],['vent','Airflow seemed fine.'],['hot','Ran hot even on air fluff.']],
+ end:{p:['board'],n:'The control board',st:'ok',w:'They found it was defective.'}},
+{s:'hot',m:'Samsung DV337AER',u:P+2050,no:[['fuse','New fuse. Blew halfway through the first load.'],['element','10 ohms and not shorted.'],['vent','Clear.'],['thermistor','Its reading turned out to be normal.']],
+ end:{p:['board'],n:'The control board',st:'back',w:'New board and fuse, then 7 or 8 good loads. It was marked FIXED, and then the heat went again.'}},
+{s:'hot',m:'Samsung DV328AEW (3rd)',u:P+1065,no:[['hilimit','New thermostat. Lasted 2 months. The next one lasted 2 days.'],['element','New element and thermostat. Lasted 3 weeks.']],
+ end:{p:['vent','hilimit'],n:'Vent and both thermostats together',st:'ok',w:'Replaced both thermostats at once, then cleaned and shortened the vent. Working when they last wrote.'}},
+{s:'hot',m:'Samsung DV330AE',u:P+2983,no:[['element','New one. Trouble came back.'],['thermistor','New one. Trouble came back.'],['fuse','Two new ones. The last didn\'t survive one cycle.'],['vent','Cleaned up to the roof.'],['power','241 to 243 volts. Fine.']],
+ end:{p:[],n:'No ending posted',st:'open',w:'The helper said only the control board was left. The last post says "Stay tuned!" and nobody ever heard more.'}},
+{s:'slow',m:'Whirlpool LER4634',u:P+470,no:[['lint','Took it apart. It was full of lint. Cleaned it, still slow.'],['hose','New vent hose. The old one had looked fine.'],['nohose','One load with the hose off dried fine.']],
+ end:{p:['outside'],n:'The vent cover outside',st:'ok',w:'Building maintenance cleared lint from the outside vent. The next load of towels dried in one run.'}}
+];
+const TAG={ok:['It worked','ok'],back:['Worked, then came back',''],maybe:['Working, cause not proven',''],open:['Never finished','']};
+
+const $=i=>document.getElementById(i),X='<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+const ppl=n=>n+(n===1?' story':' stories');
+let S={start:'cold',picks:['element'],show:false,q:'Dryer runs but no heat. Already replaced the heating element.',msg:''};
+
+const has=(c,p)=>c.no.some(n=>n[0]===p);
+const inStart=()=>C.filter(c=>c.s===S.start);
+// a story stays standing if that person hit the same dead end too, or the dead end doesn't touch their answer
+const alive=c=>{if(!c.end.p.length)return true;const cleared=S.picks.filter(p=>!has(c,p)).flatMap(p=>[p,...(KILLS[p]||[])]);return !c.end.p.every(p=>cleared.includes(p))};
+const shared=c=>S.picks.filter(p=>has(c,p)).length;
+function suspects(){const m={};for(const c of inStart())if(c.end.p.length){(m[c.end.n]??={n:c.end.n,cs:[]}).cs.push(c)}
+ return Object.values(m).map(s=>({...s,on:s.cs.filter(alive)})).sort((a,b)=>Math.max(...b.on.map(shared),-1)-Math.max(...a.on.map(shared),-1)||b.on.length-a.on.length)}
+
+function draw(){
+ const cs=inStart(),st=STARTS[S.start],sus=suspects(),up=sus.filter(s=>s.on.length),down=sus.filter(s=>!s.on.length);
+ $('starts').innerHTML=Object.entries(STARTS).map(([k,v])=>`<button type="button" data-start="${k}" aria-pressed="${k===S.start}">${v.t}</button>`).join('');
+ $('msg').textContent=S.msg;
+ $('num').textContent=up.length;$('numl').textContent=up.length===1?'suspect left':'suspects left';$('glow').setAttribute('opacity',sus.length?(.25+.75*(1-up.length/sus.length)*(up.length?1:0)).toFixed(2):0);
+
+ // your branch
+ let h=`<li><div class="dot" style="background:var(--coil);color:#1d0b02"><svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="4" fill="currentColor"/></svg></div><h3>${st.t}</h3><p>${st.say} ${ppl(cs.length)} start here.</p></li>`;
+ S.picks.forEach((p,i)=>{const who=cs.filter(c=>has(c,p));
+  h+=`<li><div class="dot">${X}</div><div class="top"><h3>${CLUE[p]?NAME[p]:'Not it: '+NAME[p].toLowerCase()}</h3><button class="link" data-cut="${i}">Undo</button></div><p class="tell">${st.tell[p]}</p><ul class="out">${who.map(c=>`<li>${c.no.find(n=>n[0]===p)[1]} <a href="${c.u}" target="_blank" rel="noopener">${c.m}</a></li>`).join('')}</ul></li>`});
+ const mates=cs.filter(c=>S.picks.every(p=>has(c,p))),rest=[...new Set(cs.flatMap(c=>c.no.map(n=>n[0])))].filter(p=>!S.picks.includes(p)).map(p=>[p,mates.filter(c=>has(c,p)).length]).sort((a,b)=>b[1]-a[1]);
+ const main=rest.filter(r=>r[1]).slice(0,6),few=rest.filter(r=>!main.includes(r));
+ h+=`<li><div class="dot" style="background:var(--bg);color:var(--cold);border:3px solid var(--line);font-weight:600">?</div><h3>${rest.length?'What else wasn\'t it?':'That\'s every fail recorded here'}</h3>`+
+  (main.length?`<p>${S.picks.length?'Where people went from here:':'Pick something you already tried:'}</p><div class="forks">${main.map(([p,n])=>`<button data-pick="${p}">${NAME[p]}<span>${ppl(n)}</span></button>`).join('')}</div>`:rest.length?`<p>${mates.length?'This is as far as anyone here got.':'Nobody here has had this exact mix of fails. Yours would be a new branch.'}</p>`:'')+
+  (few.length?`<p class="few">${main.length?'Also tried: ':'You can still add: '}${few.map(([p])=>`<button data-pick="${p}">${NAME[p]}</button>`).join(' ')}</p>`:'')+'</li>';
+ $('tree').innerHTML=h;
+
+ // what's left
+ $('left').className=S.show?'open':'';
+ $('left').innerHTML=`<div class="big">${up.length}</div><h2>${up.length===1?'suspect still standing':'suspects still standing'}</h2><p style="margin-top:6px">${up.length?`Out of ${sus.length}. ${down.length?down.length+' crossed off by what you\'ve ruled out.':'Nothing crossed off yet.'}`:'Your fails go past everything recorded here. If you find the answer, it becomes the next person\'s branch.'}</p>`+
+  (S.show?`<ul>${up.map(s=>`<li><b>${s.n}</b>${s.on.map(c=>`<p><span class="tag ${TAG[c.end.st][1]}">${TAG[c.end.st][0]}</span> ${c.end.w} <a href="${c.u}" target="_blank" rel="noopener">${c.m}</a>${S.picks.length>1&&shared(c)===S.picks.length?' <b>Had all of your fails.</b>':''}</p>`).join('')}</li>`).join('')}${down.map(s=>`<li class="x"><s>${s.n}</s> crossed off</li>`).join('')}</ul><button class="go" data-show="0">Hide them again</button><p class="note">Crossed off isn't certain. A new part can be bad too, and one tested part here turned out to be burnt.</p>`
+  :up.length||down.length?`<button class="go" data-show="1">Show what's left</button><p class="note">Keep going down the branch if you want to work it out from the fails.</p>`:'');
+
+ // stories
+ const back=cs.filter(c=>c.end.st==='back').length,open=cs.filter(c=>c.end.st==='open').length;
+ $('allp').textContent=`${ppl(cs.length)} for this starting point. Each line is one person, left to right. Blue marks the fails you share. `+(back||open?`${[back?`${back} "fixed" ${back===1?'one':'ones'} came back`:'',open?`${open} never got an ending`:''].filter(Boolean).join(' and ')}.`:'Tap one to read it.');
+ $('rows').innerHTML=[...cs].sort((a,b)=>alive(b)-alive(a)||shared(b)-shared(a)).map(c=>`<details><summary class="${alive(c)?'':'gone'}"><b>${c.m}</b><span class="str">${c.no.map(n=>`<i class="${S.picks.includes(n[0])?'me':''}">${SHORT[n[0]]}</i>`).join('')}</span><span class="end ${S.show?'':'hid'}">${S.show?c.end.n:'Tap for the ending'}</span></summary><ol>${c.no.map(n=>`<li><b>${NAME[n[0]]}.</b> ${n[1]}</li>`).join('')}</ol><p><span class="tag ${TAG[c.end.st][1]}">${TAG[c.end.st][0]}</span> <b>${c.end.n}.</b> ${c.end.w}</p><p><a href="${c.u}" target="_blank" rel="noopener">Read the thread</a></p></details>`).join('');
+}
+
+// ---- search: words -> starting point + fails already mentioned ----
+const WORDS={element:/element|heater|heating coil|\bcoil/,fuse:/fuse/,hilimit:/thermostat|limit|cut.?off/,thermistor:/thermistor|sensor/,board:/(control|main|circuit) ?board|\bboard|\bpcb/,motor:/motor/,wiring:/\bwir(e|es|ing)\b/,power:/voltage|volts|\b2[24]0|house power/,breaker:/breaker/,outlet:/outlet|socket/,cord:/\bcord/,vent:/vent|duct/,lint:/lint/,relay:/relay/,hose:/hose|vent|duct/};
+const TRIED=/replac|chang|swap|new |tried|check|test|clean|install|already|ruled|isn'?t the|not the/;
+function find(q){
+ const t=q.toLowerCase().replace(/’/g,"'");
+ if(!t.trim())return{msg:'Type what\'s wrong, or pick a starting point.'};
+ if(/\bgas\b|propane|pilot|igniter/.test(t))return{msg:'Gas dryers are left out of this demo for safety. A gas fault is a job for a technician.'};
+ const hit={
+  slow:/damp|still wet|takes? (too |so )?(long|forever|\d|two|three)|long time|(two|three|\d) (loads|runs|cycles|times) to dry|not dry(ing)?\b|(won't|doesn't|isn't) dry|slow/.test(t)*2,
+  hot:/too hot|very hot|really hot|so hot|overheat|burning up|keeps? (on )?(blow|burn|trip|pop|go|fail)(?!\w* (cold|cool|air))|(blew|blown|burnt? out|died|failed) again|over and over/.test(t)*3||/\b(fuse|thermostat|element|limit|cut.?off)[^.]*\b(blow|blew|burn|trip|pop)|\b(blow|blew|burn|trip|pop)\w* [^.]*(fuse|thermostat|element)/.test(t)*1.5,
+  cold:/no heat|not heat|n'?t (get(ting)? )?(heat|hot|warm)|no (hot|warm)|stays? cool|not (get|getting) any heat|not (get|getting) (hot|warm)|cold|stopped heating|without heat|no longer heat|not hot|not warm/.test(t)*2
+ };
+ const [k,n]=Object.entries(hit).sort((a,b)=>b[1]-a[1])[0];
+ if(!n)return{msg:/dryer/.test(t)?'I only have fails for these three dryer problems so far. Is it one of them?':'No fails recorded for that yet. This demo only knows dryers that don\'t heat right.'};
+ const known=new Set(C.filter(c=>c.s===k).flatMap(c=>c.no.map(x=>x[0])));
+ const picks=TRIED.test(t)?Object.keys(WORDS).filter(p=>known.has(p)&&WORDS[p].test(t)):[];
+ return{start:k,picks,msg:'Starting at "'+STARTS[k].t+'"'+(picks.length?' with '+picks.map(p=>NAME[p].toLowerCase()).join(', ')+' ruled out.':'.')};
+}
+
+$('f').addEventListener('submit',e=>{e.preventDefault();S.q=$('q').value;const r=find(S.q);S.msg=r.msg;if(r.start){S.start=r.start;S.picks=r.picks;S.show=false;$('q').blur()}draw()});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.start){S.start=d.start;S.picks=[];S.show=false;S.msg=''}
+ else if(d.pick){S.picks=[...S.picks,d.pick];S.msg=''}
+ else if(d.cut){S.picks=S.picks.filter((_,i)=>i!=d.cut);S.msg=''}
+ else if(d.show)S.show=d.show==='1';
+ else return;
+ draw();
+ (d.start?document.querySelector(`[data-start="${d.start}"]`):d.show?$('left').querySelector('.go'):document.querySelector('.forks button,.few button'))?.focus({preventScroll:true});
+ if(d.pick)document.querySelector('#tree>li:nth-last-child(2)').scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+});
+$('q').addEventListener('input',()=>{S.q=$('q').value});
+const boot=d=>{if(d&&d.start&&STARTS[d.start])S={...S,...d};$('q').value=S.q;draw()};
+const hot=window.claude?.hot;hot?.snapshot(()=>S);hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>
+</body>
+</html>
